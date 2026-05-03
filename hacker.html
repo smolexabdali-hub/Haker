@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HACKER TERMINAL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --green: #00ff41;
+    --dark-green: #00aa2b;
+    --dim-green: #003b0f;
+    --black: #000000;
+    --bg: #010a03;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* Matrix rain canvas */
+  #matrix-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.08;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  header {
+    border: 1px solid var(--green);
+    padding: 20px;
+    margin-bottom: 30px;
+    position: relative;
+    background: rgba(0,255,65,0.03);
+    box-shadow: 0 0 30px rgba(0,255,65,0.15), inset 0 0 30px rgba(0,255,65,0.03);
+  }
+
+  header::before {
+    content: "[ SYSTEM ONLINE ]";
+    position: absolute;
+    top: -10px; right: 20px;
+    background: var(--bg);
+    padding: 0 10px;
+    font-size: 11px;
+    color: var(--dark-green);
+    letter-spacing: 3px;
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green), 0 0 40px var(--green), 0 0 80px var(--green);
+    letter-spacing: 8px;
+    animation: flicker 4s infinite;
+  }
+
+  .logo span { color: var(--dark-green); }
+
+  @keyframes flicker {
+    0%,95%,100% { opacity: 1; }
+    96% { opacity: 0.4; }
+    97% { opacity: 1; }
+    98% { opacity: 0.2; }
+    99% { opacity: 1; }
+  }
+
+  .subtitle {
+    color: var(--dark-green);
+    font-size: 0.75rem;
+    letter-spacing: 5px;
+    margin-top: 5px;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex;
+    gap: 20px;
+    font-size: 0.7rem;
+    margin-top: 15px;
+    flex-wrap: wrap;
+  }
+
+  .status-item {
+    color: var(--dark-green);
+  }
+
+  .status-item .val {
+    color: var(--green);
+    text-shadow: 0 0 8px var(--green);
+  }
+
+  /* TERMINAL BLOCKS */
+  .terminal-block {
+    border: 1px solid #003b0f;
+    margin-bottom: 20px;
+    background: rgba(0,255,65,0.02);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .terminal-block::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    animation: scan-line 3s ease-in-out infinite;
+  }
+
+  @keyframes scan-line {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(400px); opacity: 0; }
+  }
+
+  .terminal-header {
+    background: rgba(0,255,65,0.06);
+    padding: 8px 15px;
+    font-size: 0.7rem;
+    color: var(--dark-green);
+    border-bottom: 1px solid #003b0f;
+    letter-spacing: 3px;
+  }
+
+  .terminal-body {
+    padding: 15px;
+    font-size: 0.82rem;
+    line-height: 1.9;
+    color: var(--dark-green);
+  }
+
+  .terminal-body .line { display: block; }
+
+  .terminal-body .prompt {
+    color: var(--green);
+    text-shadow: 0 0 6px var(--green);
+  }
+
+  .terminal-body .output { color: #00cc35; }
+  .terminal-body .error { color: #ff4444; }
+  .terminal-body .warn { color: #ffaa00; }
+  .terminal-body .info { color: #00ffff; }
+  .terminal-body .highlight {
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green);
+  }
+
+  /* GRID PANELS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .logo { font-size: 1.5rem; }
+  }
+
+  /* PROGRESS BARS */
+  .progress-item {
+    margin-bottom: 10px;
+    font-size: 0.75rem;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    color: var(--dark-green);
+  }
+
+  .progress-label span:last-child { color: var(--green); }
+
+  .progress-bar {
+    height: 6px;
+    background: #001a06;
+    border: 1px solid #003b0f;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--dim-green), var(--green));
+    box-shadow: 0 0 10px var(--green);
+    animation: load-bar 2s ease-out forwards;
+    width: 0%;
+  }
+
+  @keyframes load-bar {
+    to { width: var(--target-width); }
+  }
+
+  /* DATA STREAM */
+  .data-stream {
+    font-size: 0.65rem;
+    line-height: 1.6;
+    overflow: hidden;
+    max-height: 120px;
+    color: #005515;
+  }
+
+  .data-stream .active { color: var(--dark-green); }
+
+  /* BLINK CURSOR */
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    background: var(--green);
+    animation: blink 1s step-end infinite;
+    vertical-align: text-bottom;
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* TYPING ANIMATION */
+  .typing {
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 2px solid var(--green);
+    animation: typing-anim 3s steps(40) forwards, blink-cursor 0.8s step-end infinite;
+    width: 0;
+  }
+
+  @keyframes typing-anim {
+    to { width: 100%; }
+  }
+
+  @keyframes blink-cursor {
+    50% { border-color: transparent; }
+  }
+
+  /* BIG TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+  }
+
+  .data-table th {
+    padding: 8px 10px;
+    text-align: right;
+    color: var(--green);
+    border-bottom: 1px solid #003b0f;
+    letter-spacing: 2px;
+    font-size: 0.65rem;
+  }
+
+  .data-table td {
+    padding: 6px 10px;
+    color: var(--dark-green);
+    border-bottom: 1px solid #001a06;
+  }
+
+  .data-table tr:hover td {
+    color: var(--green);
+    background: rgba(0,255,65,0.04);
+  }
+
+  .td-green { color: var(--green) !important; }
+  .td-red { color: #ff4444 !important; }
+  .td-yellow { color: #ffaa00 !important; }
+
+  /* GLITCH EFFECT */
+  .glitch {
+    position: relative;
+    animation: glitch-skew 4s infinite;
+  }
+
+  @keyframes glitch-skew {
+    0%,90%,100% { transform: skew(0deg); }
+    91% { transform: skew(-1deg); }
+    93% { transform: skew(0.5deg); }
+    95% { transform: skew(0deg); }
+  }
+
+  /* PROTECTION BANNER */
+  .protection-banner {
+    border: 2px solid var(--green);
+    padding: 30px;
+    text-align: center;
+    margin-top: 30px;
+    margin-bottom: 30px;
+    background: rgba(0,255,65,0.05);
+    box-shadow:
+      0 0 30px rgba(0,255,65,0.3),
+      0 0 60px rgba(0,255,65,0.15),
+      inset 0 0 30px rgba(0,255,65,0.05);
+    position: relative;
+    animation: banner-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes banner-pulse {
+    0%,100% { box-shadow: 0 0 30px rgba(0,255,65,0.3), 0 0 60px rgba(0,255,65,0.15), inset 0 0 30px rgba(0,255,65,0.05); }
+    50% { box-shadow: 0 0 50px rgba(0,255,65,0.5), 0 0 100px rgba(0,255,65,0.25), inset 0 0 50px rgba(0,255,65,0.1); }
+  }
+
+  .protection-banner::before,
+  .protection-banner::after {
+    content: '▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓';
+    display: block;
+    color: var(--dark-green);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    opacity: 0.4;
+    margin-bottom: 10px;
+  }
+
+  .protection-banner::after { margin-top: 10px; margin-bottom: 0; }
+
+  .prot-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 15px;
+    text-shadow: 0 0 20px var(--green);
+    animation: spin-shield 8s linear infinite;
+  }
+
+  @keyframes spin-shield {
+    0%,100% { text-shadow: 0 0 20px var(--green); }
+    50% { text-shadow: 0 0 40px var(--green), 0 0 80px var(--green); }
+  }
+
+  .prot-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 15px var(--green), 0 0 30px var(--green);
+    letter-spacing: 6px;
+    margin-bottom: 10px;
+    animation: flicker 3s infinite;
+  }
+
+  .prot-date {
+    font-size: 0.85rem;
+    color: var(--dark-green);
+    letter-spacing: 3px;
+    margin-bottom: 15px;
+  }
+
+  .prot-date span {
+    color: var(--green);
+    text-shadow: 0 0 8px var(--green);
+  }
+
+  .prot-text {
+    color: #00cc35;
+    font-size: 0.8rem;
+    line-height: 2;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.03) 0px,
+      rgba(0,0,0,0.03) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 0.65rem;
+    color: #003b0f;
+    letter-spacing: 3px;
+    border-top: 1px solid #001a06;
+  }
+
+  /* NUMBER COUNTER */
+  .counter { color: var(--green); text-shadow: 0 0 6px var(--green); }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo glitch">H<span>4</span>CK<span>3</span>R_<span>SY</span>S</div>
+    <div class="subtitle">:: ADVANCED PENETRATION TERMINAL v9.3.1 ::</div>
+    <div class="status-bar">
+      <div class="status-item">IP: <span class="val">███.███.██.███</span></div>
+      <div class="status-item">NODE: <span class="val">TOR_EXIT_07</span></div>
+      <div class="status-item">PING: <span class="val">2ms</span></div>
+      <div class="status-item">ENCRYPT: <span class="val">AES-256</span></div>
+      <div class="status-item">STATUS: <span class="val">●&nbsp;ONLINE</span></div>
+    </div>
+  </header>
+
+  <!-- BOOT SEQUENCE -->
+  <div class="terminal-block">
+    <div class="terminal-header">[ BOOT_SEQUENCE.log ]</div>
+    <div class="terminal-body">
+      <span class="line"><span class="prompt">root@h4ck3r:~$</span> <span class="output">./initialize_system.sh</span></span>
+      <span class="line output">► Loading kernel modules... <span class="highlight">OK</span></span>
+      <span class="line output">► Initializing network interfaces... <span class="highlight">OK</span></span>
+      <span class="line output">► Establishing encrypted tunnel... <span class="highlight">OK</span></span>
+      <span class="line output">► Bypassing firewall layer 1... <span class="highlight">OK</span></span>
+      <span class="line output">► Bypassing firewall layer 2... <span class="highlight">OK</span></span>
+      <span class="line output">► Loading exploit database [47,291 entries]... <span class="highlight">OK</span></span>
+      <span class="line output">► Connecting to C2 server... <span class="highlight">OK</span></span>
+      <span class="line warn">⚠ WARNING: Intrusion detection system detected</span>
+      <span class="line output">► Deploying stealth module... <span class="highlight">OK</span></span>
+      <span class="line output">► Ghost routing activated [12 hops]... <span class="highlight">OK</span></span>
+      <span class="line output">► Anonymity level: <span class="highlight">MAXIMUM [99.7%]</span></span>
+      <span class="line">&nbsp;</span>
+      <span class="line"><span class="prompt">root@h4ck3r:~$</span> <span class="cursor"></span></span>
+    </div>
+  </div>
+
+  <!-- GRID PANELS -->
+  <div class="grid-2">
+
+    <!-- NETWORK SCAN -->
+    <div class="terminal-block">
+      <div class="terminal-header">[ NETWORK_SCANNER.exe ]</div>
+      <div class="terminal-body">
+        <span class="line"><span class="prompt">$</span> <span class="output">nmap -sS -O 192.168.1.0/24</span></span>
+        <span class="line output">Scanning 256 hosts...</span>
+        <span class="line output">Host: 192.168.1.1 &nbsp;&nbsp;<span class="highlight">[ROUTER]</span></span>
+        <span class="line output">Host: 192.168.1.15 &nbsp;<span class="warn">[OPEN]</span></span>
+        <span class="line output">Host: 192.168.1.22 &nbsp;<span class="warn">[OPEN]</span></span>
+        <span class="line output">Host: 192.168.1.47 &nbsp;<span class="error">[VULNERABLE]</span></span>
+        <span class="line output">Host: 192.168.1.88 &nbsp;<span class="highlight">[PROTECTED]</span></span>
+        <span class="line output">Host: 192.168.1.103 <span class="error">[VULNERABLE]</span></span>
+        <span class="line output">Host: 192.168.1.200 <span class="highlight">[PROTECTED]</span></span>
+        <span class="line">&nbsp;</span>
+        <span class="line output">Scan complete: <span class="highlight">7 hosts</span> | <span class="error">2 critical</span></span>
+      </div>
+    </div>
+
+    <!-- SYSTEM RESOURCES -->
+    <div class="terminal-block">
+      <div class="terminal-header">[ SYSTEM_RESOURCES.monitor ]</div>
+      <div class="terminal-body">
+        <div class="progress-item">
+          <div class="progress-label"><span>CPU USAGE</span><span>87%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:87%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>RAM USAGE</span><span>64%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:64%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>NETWORK I/O</span><span>93%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:93%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>DISK ENCRYPT</span><span>100%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:100%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>ANONYMITY</span><span>99.7%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:99.7%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG STREAM -->
+  <div class="terminal-block">
+    <div class="terminal-header">[ LIVE_LOG_STREAM :: PACKETS INTERCEPTED ]</div>
+    <div class="terminal-body">
+      <span class="line"><span class="info">[00:00:01]</span> <span class="output">SYN packet captured from 45.77.253.181 → port 22</span></span>
+      <span class="line"><span class="info">[00:00:03]</span> <span class="output">Decrypting SSL handshake... cipher: TLS_AES_256_GCM_SHA384</span></span>
+      <span class="line"><span class="info">[00:00:05]</span> <span class="warn">Brute-force attempt blocked: 3,471 tries/sec from 91.108.4.0</span></span>
+      <span class="line"><span class="info">[00:00:07]</span> <span class="output">DNS query poisoned: target.corp → 10.0.0.1 [SUCCESS]</span></span>
+      <span class="line"><span class="info">[00:00:09]</span> <span class="error">ALERT: Honeypot triggered at 192.168.1.47 — isolating...</span></span>
+      <span class="line"><span class="info">[00:00:11]</span> <span class="output">ARP spoofing active — MITM established on subnet /24</span></span>
+      <span class="line"><span class="info">[00:00:13]</span> <span class="output">Injecting payload into HTTP stream... <span class="highlight">DONE</span></span></span>
+      <span class="line"><span class="info">[00:00:15]</span> <span class="output">Rootkit installed on target [192.168.1.47] — persistence: <span class="highlight">YES</span></span></span>
+      <span class="line"><span class="info">[00:00:17]</span> <span class="warn">IDS evasion module: fragmenting packets to avoid detection</span></span>
+      <span class="line"><span class="info">[00:00:19]</span> <span class="output">Exfiltrating data: 4.7 GB — estimated time: 00:03:22</span></span>
+      <span class="line"><span class="info">[00:00:21]</span> <span class="output">Covering tracks: flushing logs on target... <span class="highlight">CLEARED</span></span></span>
+      <span class="line"><span class="info">[00:00:23]</span> <span class="output">Zero-day exploit CVE-2026-XXXX deployed... <span class="highlight">SUCCESS</span></span></span>
+      <span class="line"><span class="info">[00:00:25]</span> <span class="output">VPN hop chain: TOR → I2P → SOCKS5 → target</span></span>
+      <span class="line"><span class="info">[00:00:27]</span> <span class="highlight">SESSION ACTIVE — FULL CONTROL ESTABLISHED</span></span>
+    </div>
+  </div>
+
+  <!-- GRID 2 -->
+  <div class="grid-2">
+
+    <!-- EXPLOIT DB -->
+    <div class="terminal-block">
+      <div class="terminal-header">[ EXPLOIT_DATABASE.db ]</div>
+      <div class="terminal-body" style="padding:0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>CVE-ID</th>
+              <th>SEVERITY</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>CVE-2026-0042</td><td class="td-red">CRITICAL 9.8</td><td class="td-green">READY</td></tr>
+            <tr><td>CVE-2025-7731</td><td class="td-red">CRITICAL 9.3</td><td class="td-green">READY</td></tr>
+            <tr><td>CVE-2025-4419</td><td class="td-yellow">HIGH 8.1</td><td class="td-green">READY</td></tr>
+            <tr><td>CVE-2025-3302</td><td class="td-yellow">HIGH 7.9</td><td class="td-yellow">PATCHING</td></tr>
+            <tr><td>CVE-2024-9981</td><td class="td-yellow">HIGH 7.4</td><td class="td-green">READY</td></tr>
+            <tr><td>CVE-2024-5571</td><td class="td-red">CRITICAL 9.1</td><td class="td-green">READY</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CRYPTO WALLET -->
+    <div class="terminal-block">
+      <div class="terminal-header">[ CRYPTO_WALLET.dat ]</div>
+      <div class="terminal-body">
+        <span class="line output">Wallet: <span class="highlight">0x4Ff3...aB92</span></span>
+        <span class="line output">Chain: <span class="highlight">Ethereum Mainnet</span></span>
+        <span class="line">&nbsp;</span>
+        <div class="progress-item">
+          <div class="progress-label"><span>BTC HOLDINGS</span><span class="counter">3.447 BTC</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:69%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>ETH HOLDINGS</span><span class="counter">22.81 ETH</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:45%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>XMR [PRIVATE]</span><span class="counter">148.2 XMR</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target-width:80%"></div></div>
+        </div>
+        <span class="line">&nbsp;</span>
+        <span class="line output">Transactions: <span class="highlight">ENCRYPTED</span> | Trace: <span class="highlight">NONE</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA EXFIL LOG -->
+  <div class="terminal-block">
+    <div class="terminal-header">[ ACTIVE_OPERATIONS :: CLASSIFIED ]</div>
+    <div class="terminal-body">
+      <span class="line"><span class="prompt">$</span> <span class="output">./operation_shadownet.sh --silent --no-trace</span></span>
+      <span class="line output">&nbsp;</span>
+      <span class="line output">Phase 1: Reconnaissance.........<span class="highlight">COMPLETE</span></span>
+      <span class="line output">Phase 2: Initial Access..........<span class="highlight">COMPLETE</span></span>
+      <span class="line output">Phase 3: Lateral Movement........<span class="highlight">COMPLETE</span></span>
+      <span class="line output">Phase 4: Privilege Escalation....<span class="highlight">COMPLETE</span></span>
+      <span class="line output">Phase 5: Data Collection.........<span class="warn">IN PROGRESS [78%]</span></span>
+      <span class="line output">Phase 6: Exfiltration............<span class="warn">PENDING</span></span>
+      <span class="line output">Phase 7: Cover Tracks............<span class="warn">PENDING</span></span>
+      <span class="line">&nbsp;</span>
+      <span class="line output">Files captured: <span class="highlight">14,722</span> | Size: <span class="highlight">4.7 GB</span></span>
+      <span class="line output">Credentials harvested: <span class="highlight">1,847</span></span>
+      <span class="line output">Active sessions: <span class="highlight">7 machines</span></span>
+      <span class="line output">Detection probability: <span class="highlight">0.3%</span></span>
+    </div>
+  </div>
+
+  <!-- ████████ PROTECTION BANNER ████████ -->
+  <div class="protection-banner">
+    <span class="prot-icon">🛡</span>
+    <div class="prot-title">⚡ تم تفعيل الحماية الكاملة ⚡</div>
+    <div class="prot-date">
+      التاريخ: <span id="today-date"></span> &nbsp;|&nbsp; الوقت: <span id="live-time"></span>
+    </div>
+    <div class="prot-text">
+      <span class="line highlight">■ يتم الحماية في هذا الماب من اليوم ■</span><br>
+      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br>
+      جميع الاتصالات مشفرة بخوارزمية AES-256 العسكرية<br>
+      نظام الكشف عن الاختراق فعّال على مدار الساعة<br>
+      الجدار الناري متعدد الطبقات يعمل بكفاءة 100%<br>
+      بروتوكول الحماية المتقدم: <span class="highlight">SHADOWSHIELD v4.2</span><br>
+      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br>
+      <span class="highlight">[ AREA SECURED :: NO UNAUTHORIZED ACCESS PERMITTED ]</span>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    &copy; H4CK3R_SYS :: ALL DATA ENCRYPTED :: UNTRACEABLE :: GHOST MODE ACTIVE
+  </footer>
+
+</div>
+
+<!-- MATRIX RAIN -->
+<script>
+// Matrix Rain
+const canvas = document.getElementById('matrix-canvas');
+const ctx = canvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;:,.<>?/\\~`アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+const fontSize = 14;
+const cols = Math.floor(canvas.width / fontSize);
+const drops = Array(cols).fill(1);
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0,0,0,0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff41';
+  ctx.font = fontSize + 'px Share Tech Mono';
+  drops.forEach((y, i) => {
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(char, i * fontSize, y * fontSize);
+    if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix, 50);
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+// Live clock & date
+function updateTime() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('ar-EG', { year:'numeric', month:'long', day:'numeric' });
+  const timeStr = now.toLocaleTimeString('ar-EG');
+  document.getElementById('today-date').textContent = dateStr;
+  document.getElementById('live-time').textContent = timeStr;
+}
+updateTime();
+setInterval(updateTime, 1000);
+</script>
+
+</body>
+</html>
